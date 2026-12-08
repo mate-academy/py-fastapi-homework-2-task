@@ -1,3 +1,4 @@
+import datetime
 import random
 
 import pytest
@@ -369,7 +370,7 @@ async def test_create_movie_and_related_models(client, db_session):
         "status": "Released",
         "budget": 1000000.00,
         "revenue": 5000000.00,
-        "country": "US",
+        "country": "USA",
         "genres": ["Action", "Adventure"],
         "actors": ["John Doe", "Jane Doe"],
         "languages": ["English", "French"]
@@ -409,6 +410,29 @@ async def test_create_movie_and_related_models(client, db_session):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("country_code", ["US", "ZZZ"])
+async def test_create_movie_rejects_invalid_country_code(client, country_code):
+    movie_data = {
+        "name": "Invalid Country Movie",
+        "date": "2025-01-01",
+        "score": 85.5,
+        "overview": "An amazing movie.",
+        "status": "Released",
+        "budget": 1000000.00,
+        "revenue": 5000000.00,
+        "country": country_code,
+        "genres": ["Action"],
+        "actors": ["John Doe"],
+        "languages": ["English"],
+    }
+
+    response = await client.post("/api/v1/theater/movies/", json=movie_data)
+
+    assert response.status_code == 400
+    assert response.json() == {"detail": "Invalid input data."}
+
+
+@pytest.mark.asyncio
 async def test_create_movie_duplicate_error(client, db_session, seed_database):
     """
     Test that trying to create a movie with the same name and date as an existing movie
@@ -427,7 +451,7 @@ async def test_create_movie_duplicate_error(client, db_session, seed_database):
         "status": "Released",
         "budget": 2000000.00,
         "revenue": 8000000.00,
-        "country": "US",
+        "country": "USA",
         "genres": ["Drama"],
         "actors": ["New Actor"],
         "languages": ["Spanish"]
@@ -497,6 +521,7 @@ async def test_update_movie_success(client, db_session, seed_database):
     update_data = {
         "name": "Updated Movie Name",
         "score": 95.0,
+        "date": (datetime.date.today() + datetime.timedelta(days=730)).isoformat(),
     }
 
     response = await client.patch(f"/api/v1/theater/movies/{movie_id}/", json=update_data)
@@ -515,6 +540,7 @@ async def test_update_movie_success(client, db_session, seed_database):
 
     assert updated_movie.name == update_data["name"], "Movie name was not updated."
     assert updated_movie.score == update_data["score"], "Movie score was not updated."
+    assert updated_movie.date.isoformat() == update_data["date"], "Movie date was not updated."
 
 
 @pytest.mark.asyncio
