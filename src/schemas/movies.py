@@ -120,15 +120,6 @@ class MovieUpdateRequestSchema(BaseModel):
     budget: float | None = Field(default=None, ge=0)
     revenue: float | None = Field(default=None, ge=0)
 
-    @field_validator("date")
-    @classmethod
-    def validate_update_date(
-        cls, value: datetime.date | None
-    ) -> datetime.date | None:
-        if value is None:
-            return None
-        return _validate_max_release_date(value)
-
 
 class MovieDetailResponseSchema(BaseModel):
     model_config = ConfigDict(from_attributes=True)
