@@ -4,35 +4,31 @@ from enum import Enum
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 ISO_3166_1_ALPHA_3 = {
-    "AFG", "ALB", "DZA", "ASM", "AND", "AGO", "AIA", "ATA", "ATG", "ARG",
-    "ARM", "ABW", "AUS", "AUT", "AZE", "BHS", "BHR", "BGD", "BRB", "BLR",
-    "BEL", "BLZ", "BEN", "BMU", "BTN", "BOL", "BES", "BIH", "BWA", "BVT",
-    "BRA", "IOT", "BRN", "BGR", "BFA", "BDI", "CPV", "KHM", "CMR", "CAN",
-    "CYM", "CAF", "TCD", "CHL", "CHN", "CXR", "CCK", "COL", "COM", "COG",
-    "COD", "COK", "CRI", "CIV", "HRV", "CUB", "CUW", "CYP", "CZE", "DNK",
-    "DJI", "DMA", "DOM", "ECU", "EGY", "SLV", "GNQ", "ERI", "EST", "SWZ",
-    "ETH", "FLK", "FRO", "FJI", "FIN", "FRA", "GUF", "PYF", "ATF", "GAB",
-    "GMB", "GEO", "DEU", "GHA", "GIB", "GRC", "GRL", "GRD", "GLP", "GUM",
-    "GTM", "GGY", "GIN", "GNB", "GUY", "HTI", "HMD", "VAT", "HND", "HKG",
-    "HUN", "ISL", "IND", "IDN", "IRN", "IRQ", "IRL", "IMN", "ISR", "ITA",
-    "JAM", "JPN", "JEY", "JOR", "KAZ", "KEN", "KIR", "PRK", "KOR", "KWT",
-    "KGZ", "LAO", "LVA", "LBN", "LSO", "LBR", "LBY", "LIE", "LTU", "LUX",
-    "MAC", "MDG", "MWI", "MYS", "MDV", "MLI", "MLT", "MHL", "MTQ", "MRT",
-    "MUS", "MYT", "MEX", "FSM", "MDA", "MCO", "MNG", "MNE", "MSR", "MAR",
-    "MOZ", "MMR", "NAM", "NRU", "NPL", "NLD", "NCL", "NZL", "NIC", "NER",
-    "NGA", "NIU", "NFK", "MKD", "MNP", "NOR", "OMN", "PAK", "PLW", "PSE",
-    "PAN", "PNG", "PRY", "PER", "PHL", "PCN", "POL", "PRT", "PRI", "QAT",
-    "REU", "ROU", "RUS", "RWA", "BLM", "SHN", "KNA", "LCA", "MAF", "SPM",
-    "VCT", "WSM", "SMR", "STP", "SAU", "SEN", "SRB", "SYC", "SLE", "SGP",
-    "SXM", "SVK", "SVN", "SLB", "SOM", "ZAF", "SGS", "SSD", "ESP", "LKA",
-    "SDN", "SUR", "SJM", "SWE", "CHE", "SYR", "TWN", "TJK", "TZA", "THA",
-    "TLS", "TGO", "TKL", "TON", "TTO", "TUN", "TUR", "TKM", "TCA", "TUV",
-    "UGA", "UKR", "ARE", "GBR", "USA", "UMI", "URY", "UZB", "VUT", "VEN",
-    "VNM", "VGB", "VIR", "WLF", "ESH", "YEM", "ZMB", "ZWE",
-}
-
-ISO_3166_1_ALPHA_2 = {
-    "US", "GB", "UA", "CA", "DE", "FR", "IT", "ES", "JP",
+    "AFG", "ALA", "ALB", "DZA", "ASM", "AND", "AGO", "AIA", "ATA", "ATG",
+    "ARG", "ARM", "ABW", "AUS", "AUT", "AZE", "BHS", "BHR", "BGD", "BRB",
+    "BLR", "BEL", "BLZ", "BEN", "BMU", "BTN", "BOL", "BES", "BIH", "BWA",
+    "BVT", "BRA", "IOT", "BRN", "BGR", "BFA", "BDI", "CPV", "KHM", "CMR",
+    "CAN", "CYM", "CAF", "TCD", "CHL", "CHN", "CXR", "CCK", "COL", "COM",
+    "COG", "COD", "COK", "CRI", "CIV", "HRV", "CUB", "CUW", "CYP", "CZE",
+    "DNK", "DJI", "DMA", "DOM", "ECU", "EGY", "SLV", "GNQ", "ERI", "EST",
+    "SWZ", "ETH", "FLK", "FRO", "FJI", "FIN", "FRA", "GUF", "PYF", "ATF",
+    "GAB", "GMB", "GEO", "DEU", "GHA", "GIB", "GRC", "GRL", "GRD", "GLP",
+    "GUM", "GTM", "GGY", "GIN", "GNB", "GUY", "HTI", "HMD", "VAT", "HND",
+    "HKG", "HUN", "ISL", "IND", "IDN", "IRN", "IRQ", "IRL", "IMN", "ISR",
+    "ITA", "JAM", "JPN", "JEY", "JOR", "KAZ", "KEN", "KIR", "PRK", "KOR",
+    "KWT", "KGZ", "LAO", "LVA", "LBN", "LSO", "LBR", "LBY", "LIE", "LTU",
+    "LUX", "MAC", "MDG", "MWI", "MYS", "MDV", "MLI", "MLT", "MHL", "MTQ",
+    "MRT", "MUS", "MYT", "MEX", "FSM", "MDA", "MCO", "MNG", "MNE", "MSR",
+    "MAR", "MOZ", "MMR", "NAM", "NRU", "NPL", "NLD", "NCL", "NZL", "NIC",
+    "NER", "NGA", "NIU", "NFK", "MKD", "MNP", "NOR", "OMN", "PAK", "PLW",
+    "PSE", "PAN", "PNG", "PRY", "PER", "PHL", "PCN", "POL", "PRT", "PRI",
+    "QAT", "REU", "ROU", "RUS", "RWA", "BLM", "SHN", "KNA", "LCA", "MAF",
+    "SPM", "VCT", "WSM", "SMR", "STP", "SAU", "SEN", "SRB", "SYC", "SLE",
+    "SGP", "SXM", "SVK", "SVN", "SLB", "SOM", "ZAF", "SGS", "SSD", "ESP",
+    "LKA", "SDN", "SUR", "SJM", "SWE", "CHE", "SYR", "TWN", "TJK", "TZA",
+    "THA", "TLS", "TGO", "TKL", "TON", "TTO", "TUN", "TUR", "TKM", "TCA",
+    "TUV", "UGA", "UKR", "ARE", "GBR", "USA", "UMI", "URY", "UZB", "VUT",
+    "VEN", "VNM", "VGB", "VIR", "WLF", "ESH", "YEM", "ZMB", "ZWE",
 }
 
 
@@ -75,6 +71,19 @@ class MovieListResponseSchema(BaseModel):
     total_items: int
 
 
+def _validate_max_release_date(value: datetime.date) -> datetime.date:
+    today = datetime.date.today()
+    try:
+        max_date = today.replace(year=today.year + 1)
+    except ValueError:
+        max_date = today.replace(year=today.year + 1, day=28)
+    if value > max_date:
+        raise ValueError(
+            "Release date cannot be more than one year in the future."
+        )
+    return value
+
+
 class MovieCreateRequestSchema(BaseModel):
     name: str = Field(..., min_length=1, max_length=255)
     date: datetime.date
@@ -83,7 +92,7 @@ class MovieCreateRequestSchema(BaseModel):
     status: MovieStatusEnum
     budget: float = Field(..., ge=0)
     revenue: float = Field(..., ge=0)
-    country: str = Field(..., min_length=2, max_length=3)
+    country: str = Field(..., min_length=3, max_length=3)
     genres: list[str] = Field(default_factory=list)
     actors: list[str] = Field(default_factory=list)
     languages: list[str] = Field(default_factory=list)
@@ -91,25 +100,13 @@ class MovieCreateRequestSchema(BaseModel):
     @field_validator("date")
     @classmethod
     def validate_release_date(cls, value: datetime.date) -> datetime.date:
-        today = datetime.date.today()
-        try:
-            max_date = today.replace(year=today.year + 1)
-        except ValueError:
-            max_date = today.replace(year=today.year + 1, day=28)
-        if value > max_date:
-            raise ValueError(
-                "Release date cannot be more than one year in the future."
-            )
-        return value
+        return _validate_max_release_date(value)
 
     @field_validator("country")
     @classmethod
     def validate_country_code(cls, value: str) -> str:
         normalized = value.strip().upper()
-        if (
-            normalized not in ISO_3166_1_ALPHA_3
-            and normalized not in ISO_3166_1_ALPHA_2
-        ):
+        if normalized not in ISO_3166_1_ALPHA_3:
             raise ValueError("Invalid ISO 3166-1 alpha-3 country code.")
         return normalized
 
@@ -130,16 +127,7 @@ class MovieUpdateRequestSchema(BaseModel):
     ) -> datetime.date | None:
         if value is None:
             return None
-        today = datetime.date.today()
-        try:
-            max_date = today.replace(year=today.year + 1)
-        except ValueError:
-            max_date = today.replace(year=today.year + 1, day=28)
-        if value > max_date:
-            raise ValueError(
-                "Release date cannot be more than one year in the future."
-            )
-        return value
+        return _validate_max_release_date(value)
 
 
 class MovieDetailResponseSchema(BaseModel):

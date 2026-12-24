@@ -13,8 +13,9 @@ from database.models import (
     GenreModel,
     LanguageModel,
     MovieModel,
+    MovieStatusEnum,
 )
-from database.session_sqlite import get_sqlite_db
+from database import get_db
 from schemas.movies import (
     DetailMessageSchema,
     MovieCreateRequestSchema,
@@ -37,6 +38,12 @@ def _get_max_release_date() -> datetime.date:
         return today.replace(year=today.year + 1)
     except ValueError:
         return today.replace(year=today.year + 1, day=28)
+
+
+def _to_status_enum(value: MovieStatusEnum | str) -> MovieStatusEnum:
+    if isinstance(value, MovieStatusEnum):
+        return value
+    return MovieStatusEnum(value)
 
 
 async def _get_or_create_named(
@@ -86,7 +93,7 @@ async def _get_or_create_country(
 async def get_movies(
     page: int = Query(1, ge=1),
     per_page: int = Query(10, ge=1, le=20),
-    db: AsyncSession = Depends(get_sqlite_db),
+    db: AsyncSession = Depends(get_db),
 ) -> MovieListResponseSchema:
     total_items = (
         await db.execute(select(func.count(MovieModel.id)))
@@ -141,7 +148,7 @@ async def get_movies(
 )
 async def create_movie(
     payload: MovieCreateRequestSchema,
-    db: AsyncSession = Depends(get_sqlite_db),
+    db: AsyncSession = Depends(get_db),
 ) -> MovieDetailResponseSchema:
     if payload.date > _get_max_release_date():
         raise HTTPException(
@@ -179,7 +186,7 @@ async def create_movie(
         date=payload.date,
         score=payload.score,
         overview=payload.overview,
-        status=payload.status.value,
+        status=_to_status_enum(payload.status),
         budget=payload.budget,
         revenue=payload.revenue,
         country=country,
@@ -209,7 +216,7 @@ async def create_movie(
 @router.get("/{movie_id}/", response_model=MovieDetailResponseSchema)
 async def get_movie_by_id(
     movie_id: int,
-    db: AsyncSession = Depends(get_sqlite_db),
+    db: AsyncSession = Depends(get_db),
 ) -> MovieDetailResponseSchema:
     movie = (
         await db.execute(
@@ -237,7 +244,7 @@ async def get_movie_by_id(
 async def update_movie(
     movie_id: int,
     payload: MovieUpdateRequestSchema,
-    db: AsyncSession = Depends(get_sqlite_db),
+    db: AsyncSession = Depends(get_db),
 ) -> DetailMessageSchema:
     movie = (
         await db.execute(select(MovieModel).where(MovieModel.id == movie_id))
@@ -261,11 +268,10 @@ async def update_movie(
         )
 
     for field, value in update_data.items():
-        setattr(
-            movie,
-            field,
-            value.value if hasattr(value, "value") else value,
-        )
+        if field == "status" and value is not None:
+            setattr(movie, field, _to_status_enum(value))
+        else:
+            setattr(movie, field, value)
 
     await db.commit()
     return DetailMessageSchema(detail="Movie updated successfully.")
@@ -274,7 +280,7 @@ async def update_movie(
 @router.delete("/{movie_id}/", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_movie(
     movie_id: int,
-    db: AsyncSession = Depends(get_sqlite_db),
+    db: AsyncSession = Depends(get_db),
 ) -> Response:
     movie = (
         await db.execute(select(MovieModel).where(MovieModel.id == movie_id))
