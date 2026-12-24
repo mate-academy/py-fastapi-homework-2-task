@@ -1,7 +1,7 @@
 import datetime
 from enum import Enum
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 ISO_3166_1_ALPHA_3 = {
     "AFG", "ALA", "ALB", "DZA", "ASM", "AND", "AGO", "AIA", "ATA", "ATG",
@@ -119,6 +119,15 @@ class MovieUpdateRequestSchema(BaseModel):
     status: MovieStatusEnum | None = None
     budget: float | None = Field(default=None, ge=0)
     revenue: float | None = Field(default=None, ge=0)
+
+    @model_validator(mode="before")
+    @classmethod
+    def reject_explicit_nulls(cls, data: object) -> object:
+        if isinstance(data, dict):
+            for field_name in cls.model_fields:
+                if field_name in data and data[field_name] is None:
+                    raise ValueError(f"Field '{field_name}' cannot be null.")
+        return data
 
 
 class MovieDetailResponseSchema(BaseModel):
