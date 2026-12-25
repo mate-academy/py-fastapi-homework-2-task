@@ -1,9 +1,9 @@
-import datetime
 import math
 from typing import TypeVar
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -13,7 +13,6 @@ from database.models import (
     GenreModel,
     LanguageModel,
     MovieModel,
-    MovieStatusEnum,
 )
 from database import get_db
 from schemas.movies import (
@@ -30,20 +29,6 @@ BASE_PATH = "/theater/movies/"
 NamedModelT = TypeVar(
     "NamedModelT", GenreModel, ActorModel, LanguageModel
 )
-
-
-def _get_max_release_date() -> datetime.date:
-    today = datetime.date.today()
-    try:
-        return today.replace(year=today.year + 1)
-    except ValueError:
-        return today.replace(year=today.year + 1, day=28)
-
-
-def _to_status_enum(value: MovieStatusEnum | str) -> MovieStatusEnum:
-    if isinstance(value, MovieStatusEnum):
-        return value
-    return MovieStatusEnum(value)
 
 
 async def _get_or_create_named(
@@ -99,13 +84,7 @@ async def get_movies(
         await db.execute(select(func.count(MovieModel.id)))
     ).scalar_one()
 
-    if total_items == 0:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="No movies found.",
-        )
-
-    total_pages = math.ceil(total_items / per_page)
+    total_pages = math.ceil(total_items / per_page) if total_items else 0
     if page > total_pages:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -150,12 +129,6 @@ async def create_movie(
     payload: MovieCreateRequestSchema,
     db: AsyncSession = Depends(get_db),
 ) -> MovieDetailResponseSchema:
-    if payload.date > _get_max_release_date():
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid input data.",
-        )
-
     duplicate = (
         await db.execute(
             select(MovieModel).where(
@@ -186,7 +159,7 @@ async def create_movie(
         date=payload.date,
         score=payload.score,
         overview=payload.overview,
-        status=_to_status_enum(payload.status),
+        status=payload.status,
         budget=payload.budget,
         revenue=payload.revenue,
         country=country,
@@ -195,7 +168,17 @@ async def create_movie(
         languages=languages,
     )
     db.add(movie)
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                f"A movie with the name '{payload.name}' "
+                f"and release date '{payload.date}' already exists."
+            ),
+        )
 
     created = (
         await db.execute(
@@ -257,23 +240,43 @@ async def update_movie(
         )
 
     update_data = payload.model_dump(exclude_unset=True)
-    if (
-        "date" in update_data
-        and update_data["date"] is not None
-        and update_data["date"] > _get_max_release_date()
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid input data.",
-        )
+    next_name = update_data.get("name", movie.name)
+    next_date = update_data.get("date", movie.date)
+
+    if "name" in update_data or "date" in update_data:
+        duplicate = (
+            await db.execute(
+                select(MovieModel).where(
+                    MovieModel.name == next_name,
+                    MovieModel.date == next_date,
+                    MovieModel.id != movie_id,
+                )
+            )
+        ).scalar_one_or_none()
+        if duplicate is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=(
+                    f"A movie with the name '{next_name}' "
+                    f"and release date '{next_date}' already exists."
+                ),
+            )
 
     for field, value in update_data.items():
-        if field == "status" and value is not None:
-            setattr(movie, field, _to_status_enum(value))
-        else:
-            setattr(movie, field, value)
+        setattr(movie, field, value)
 
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                f"A movie with the name '{next_name}' "
+                f"and release date '{next_date}' already exists."
+            ),
+        )
+
     return DetailMessageSchema(detail="Movie updated successfully.")
 
 
