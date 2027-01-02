@@ -98,7 +98,6 @@ async def create_movie(db: DBDep, movie: MovieCreate):
         or (movie.score < 0 or movie.score > 100)
         or movie.budget < 0
         or movie.revenue < 0
-        #or movie.status not in movie_status
         or movie.date > datetime.date.today() + datetime.timedelta(days=365)
     ):
         raise HTTPException(
@@ -202,7 +201,6 @@ async def update_movie(db: DBDep, movie_id: int, movie_in: MovieUpdate):
         or (movie_in.score is not None and (movie_in.score < 0 or movie_in.score > 100))
         or (movie_in.budget is not None and movie_in.budget < 0)
         or (movie_in.revenue is not None and movie_in.revenue < 0)
-        #or (movie_in.status is not None and movie_in.status not in movie_status)
     ):
         raise HTTPException(
             status_code=400,
