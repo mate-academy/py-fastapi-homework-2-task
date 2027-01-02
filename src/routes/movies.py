@@ -1,10 +1,8 @@
-import datetime
 import math
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select, func, desc
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
 
@@ -92,17 +90,6 @@ async def create_movie(db: DBDep, movie: MovieCreate):
         raise HTTPException(
             status_code=409,
             detail=f"A movie with the name '{movie.name}' and release date '{movie.date}' already exists."
-        )
-    if (
-        len(movie.name) > 255
-        or (movie.score < 0 or movie.score > 100)
-        or movie.budget < 0
-        or movie.revenue < 0
-        or movie.date > datetime.date.today() + datetime.timedelta(days=365)
-    ):
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid input data."
         )
     r_status = MovieStatusEnum(movie.status)
     r_country = await get_or_create(db, CountryModel, "code", movie.country)
@@ -195,16 +182,6 @@ async def update_movie(db: DBDep, movie_id: int, movie_in: MovieUpdate):
         raise HTTPException(
             status_code=404,
             detail="Movie with the given ID was not found."
-        )
-    if (
-        (movie_in.name is not None and len(movie_in.name) > 255)
-        or (movie_in.score is not None and (movie_in.score < 0 or movie_in.score > 100))
-        or (movie_in.budget is not None and movie_in.budget < 0)
-        or (movie_in.revenue is not None and movie_in.revenue < 0)
-    ):
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid input data."
         )
     movie_data = movie_in.model_dump(exclude_unset=True)
     for field_name, new_value in movie_data.items():
