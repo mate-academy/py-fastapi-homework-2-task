@@ -1,16 +1,16 @@
 import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 
 class MovieCreate(BaseModel):
-    name: str = Field(..., max_length=255)
+    name: str
     date: datetime.date
-    score: float = Field(..., ge=0, le=100)
+    score: float
     overview: str
     status: str
-    budget: float = Field(..., ge=0)
-    revenue: float = Field(..., ge=0)
+    budget: float
+    revenue: float
     country: str
     genres: list[str]
     actors: list[str]
@@ -18,16 +18,18 @@ class MovieCreate(BaseModel):
 
 
 class MovieUpdate(BaseModel):
-    name: str | None = Field(default=None, max_length=255)
+    name: str | None = None
     date: datetime.date | None = None
-    score: float | None = Field(default=None, ge=0, le=100)
+    score: float | None = None
     overview: str | None = None
     status: str | None = None
-    budget: float | None = Field(default=None, ge=0)
-    revenue: float | None = Field(default=None, ge=0)
+    budget: float | None = None
+    revenue: float | None = None
 
 
 class MovieDetailsForList(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     name: str
     date: datetime.date
@@ -36,6 +38,8 @@ class MovieDetailsForList(BaseModel):
 
 
 class MovieList(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     movies: list[MovieDetailsForList]
     prev_page: str | None
     next_page: str | None
@@ -44,27 +48,37 @@ class MovieList(BaseModel):
 
 
 class CountryForMovie(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     code: str
     name: str | None = None
 
 
 class GenreForMovie(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     name: str
 
 
 class ActorForMovie(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     name: str
 
 
 class LanguageForMovie(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     name: str
 
 
 class MovieDetails(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     name: str
     date: datetime.date

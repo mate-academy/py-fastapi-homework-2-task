@@ -13,7 +13,7 @@ from database.models import (
     CountryModel,
     GenreModel,
     ActorModel,
-    LanguageModel,
+    LanguageModel, MovieStatusEnum,
 )
 from schemas.movies import (
     MovieList,
@@ -26,7 +26,6 @@ router = APIRouter()
 
 DBDep = Annotated[AsyncSession, Depends(get_db)]
 
-movie_status = ["Released", "Post Production", "In Production"]
 
 async def get_or_create(session, model, lookup_field, value):
     result = await session.execute(
@@ -38,6 +37,7 @@ async def get_or_create(session, model, lookup_field, value):
         session.add(new_obj)
         search_obj = new_obj
     return search_obj
+
 
 @router.get("/movies/", response_model=MovieList)
 async def get_movies(
@@ -65,18 +65,19 @@ async def get_movies(
         prev_page = None
 
     next_page = f"/theater/movies/?page={page + 1}&per_page={per_page}"
-    if page == math.ceil(count_movies/per_page):
+    if page == math.ceil(count_movies / per_page):
         next_page = None
 
     result = {
         "movies": movies,
         "prev_page": prev_page,
         "next_page": next_page,
-        "total_pages": math.ceil(count_movies/per_page),
+        "total_pages": math.ceil(count_movies / per_page),
         "total_items": count_movies,
     }
 
     return result
+
 
 @router.post("/movies/", response_model=MovieDetails, status_code=201)
 async def create_movie(db: DBDep, movie: MovieCreate):
@@ -93,17 +94,18 @@ async def create_movie(db: DBDep, movie: MovieCreate):
             detail=f"A movie with the name '{movie.name}' and release date '{movie.date}' already exists."
         )
     if (
-        len(movie.name) > 255 or
-        (movie.score < 0 or movie.score > 100) or
-        movie.budget < 0 or
-        movie.revenue < 0 or
-        movie.status not in movie_status or
-        movie.date > datetime.date.today() + datetime.timedelta(days=365)
+        len(movie.name) > 255
+        or (movie.score < 0 or movie.score > 100)
+        or movie.budget < 0
+        or movie.revenue < 0
+        #or movie.status not in movie_status
+        or movie.date > datetime.date.today() + datetime.timedelta(days=365)
     ):
         raise HTTPException(
             status_code=400,
             detail="Invalid input data."
         )
+    r_status = MovieStatusEnum(movie.status)
     r_country = await get_or_create(db, CountryModel, "code", movie.country)
     r_genres = []
     for genre in movie.genres:
@@ -118,10 +120,11 @@ async def create_movie(db: DBDep, movie: MovieCreate):
         db_language = await get_or_create(db, LanguageModel, "name", language)
         r_languages.append(db_language)
     data = movie.model_dump(
-        exclude={"country", "genres", "actors", "languages"}
+        exclude={"status", "country", "genres", "actors", "languages"}
     )
     new_movie = MovieModel(
         **data,
+        status=r_status,
         country=r_country,
         genres=r_genres,
         actors=r_actors,
@@ -167,6 +170,7 @@ async def get_movie(db: DBDep, movie_id: int):
 
     return movie
 
+
 @router.delete("/movies/{movie_id}/", status_code=204)
 async def delete_movie(db: DBDep, movie_id: int):
     result = await db.execute(select(MovieModel).where(MovieModel.id == movie_id))
@@ -181,6 +185,7 @@ async def delete_movie(db: DBDep, movie_id: int):
     await db.delete(movie)
     await db.commit()
 
+
 @router.patch("/movies/{movie_id}/", status_code=200)
 async def update_movie(db: DBDep, movie_id: int, movie_in: MovieUpdate):
     db_movie = await db.execute(
@@ -190,14 +195,14 @@ async def update_movie(db: DBDep, movie_id: int, movie_in: MovieUpdate):
     if db_movie is None:
         raise HTTPException(
             status_code=404,
-            detail=f"Movie with the given ID was not found."
+            detail="Movie with the given ID was not found."
         )
     if (
-        (movie_in.name is not None and len(movie_in.name) > 255) or
-        (movie_in.score is not None and (movie_in.score < 0 or movie_in.score > 100)) or
-        (movie_in.budget is not None and movie_in.budget < 0) or
-        (movie_in.revenue is not None and movie_in.revenue < 0) or
-        (movie_in.status is not None and movie_in.status not in movie_status)
+        (movie_in.name is not None and len(movie_in.name) > 255)
+        or (movie_in.score is not None and (movie_in.score < 0 or movie_in.score > 100))
+        or (movie_in.budget is not None and movie_in.budget < 0)
+        or (movie_in.revenue is not None and movie_in.revenue < 0)
+        #or (movie_in.status is not None and movie_in.status not in movie_status)
     ):
         raise HTTPException(
             status_code=400,
